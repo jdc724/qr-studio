@@ -1,8 +1,11 @@
 /* generated template and guide pages; loads after app.css */
 .hero {
-  background: var(--stage);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--wall);
   color: #fff;
-  padding: 20px var(--side) 44px;
+  padding: 24px var(--side) 56px;
   --acc: #fff;
 }
 .hero,
@@ -10,14 +13,16 @@
   --side: max(16px, 4vw, (100% - 1000px) / 2);
 }
 .hero h1 {
-  font-size: clamp(32px, 5vw, 50px);
+  font-size: clamp(38px, 6.4vw, 76px);
   font-weight: 800;
-  margin-top: 18px;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  margin-top: 26px;
 }
 .hero p {
-  font-size: 18px;
-  max-width: none;
-  margin-top: 14px;
+  font-size: clamp(18px, 1.8vw, 22px);
+  max-width: 46ch;
+  margin-top: 18px;
 }
 .crumbs ol {
   display: flex;
@@ -78,11 +83,6 @@
 .doc .ticks {
   max-width: 72ch;
 }
-.figure {
-  background: #dbe7e2;
-  border-radius: 10px;
-  padding: 32px 16px;
-}
 .facts div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
@@ -97,12 +97,6 @@
 .facts dd {
   margin: 0;
 }
-.figure img {
-  display: block;
-  margin: auto;
-  width: min(360px, 100%);
-  height: auto;
-}
 .guide table {
   width: 100%;
   border-collapse: collapse;
@@ -116,4 +110,55 @@
 }
 .guide th {
   background: var(--soft);
+}
+
+.hero .giant {
+  width: max(560px, 62%);
+  left: 52%;
+  top: -18%;
+}
+.hero .words {
+  position: relative;
+}
+.poster {
+  display: block;
+  width: min(360px, 100%);
+  height: auto;
+  margin-top: 36px;
+  filter: drop-shadow(0 20px 28px #0006);
+}
+/* three printed codes, fanned out like cards */
+.fan {
+  display: none;
+}
+@media (min-width: 900px) {
+  .hero.has-art {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    gap: 48px;
+    align-items: center;
+  }
+  .poster {
+    margin: 12px auto;
+  }
+  .fan {
+    display: block;
+    position: relative;
+    height: 340px;
+  }
+  .fan img {
+    position: absolute;
+    left: 80px;
+    top: 24px;
+    width: 250px;
+    height: auto;
+    transform-origin: 50% 130%;
+    filter: drop-shadow(0 14px 20px #0006);
+  }
+  .fan img:nth-child(1) {
+    transform: rotate(-15deg);
+  }
+  .fan img:nth-child(2) {
+    transform: rotate(13deg);
+  }
 }

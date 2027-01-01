@@ -119,6 +119,24 @@ for (const { name, look } of Qr.PRESETS) {
   need(Qr.contrast(look.fg, look.bg) >= 4.5, `${name}: caption contrast`);
   need(Qr.contrast(look.eye, look.bg) >= 4.5, `${name}: corner contrast`);
 }
+// the page takes on any color someone picks, so check that words stay readable on many of them
+for (let i = 0; i < 2000; i++) {
+  const eye = i < 2 ? ['#000000', '#ffffff'][i] : '#' + (roll(0xffffff) + 1).toString(16).padStart(6, '0');
+  const { wall, deep, acc, soft } = Qr.tones({ eye });
+  const [day, night] = acc.match(/#\w{6}/g);
+  const [pale] = soft.match(/#\w{6}/g);
+  need(
+    [
+      [wall, '#ffffff'],
+      [deep, '#ffffff'],
+      [day, pale],
+      [night, '#142722'],
+      [night, '#062019'],
+      [pale, '#48605a'],
+    ].every(([a, b]) => Qr.contrast(a, b) >= 4.5),
+    `${eye}: page colors are hard to read`,
+  );
+}
 need(new Set(TEMPLATES.map((t) => t.slug)).size === TEMPLATES.length, 'Template slugs must be unique');
 for (const t of TEMPLATES) {
   const d = Qr.normalize(t.design);

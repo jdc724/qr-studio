@@ -8,11 +8,11 @@ Generate branded QR codes with SVG and PNG exports.
 
 **[Open QR Studio](https://jdc724.github.io/qr-studio/)** · [Browse templates](https://jdc724.github.io/qr-studio/templates/) · [Guide](https://jdc724.github.io/qr-studio/guide/)
 
-![The studio. A green QR code with a shield symbol and the caption “Scan to book a flu shot”, beside a form for the web address and caption.](assets/img/screenshot-studio.png)
+![The studio. A green QR code with a shield symbol on a matching green page and the caption “Scan to book a flu shot”, beside a form for the web address and caption.](assets/img/screenshot-studio.png)
 
 ## What it does
 
-- **Matches your brand.** Choose colors, shapes, a caption and a logo or symbol, then save them as a brand for next time.
+- **Matches your brand.** Choose colors, shapes, a caption and a logo or symbol, and the whole page takes them on. Save them as a brand for next time.
 - **Gets noticed.** Nine frames, from a simple border to a speech bubble, ribbon or phone, with quick captions such as “Scan me!”.
 - **Checks that it scans.** Every design is read back as you make it, with advice on color, content and print size.
 - **Exports for print and screen.** SVG stays sharp at any size. PNG comes in three sizes. Captions are drawn as shapes, so they need no font.
@@ -22,7 +22,7 @@ Generate branded QR codes with SVG and PNG exports.
 
 | Design | Download |
 | --- | --- |
-| ![The design panel with nine frames and quick captions beside a purple code with a speech bubble](assets/img/screenshot-design.png) | ![The download panel with scan results, SVG and PNG buttons and a recommended print size](assets/img/screenshot-download.png) |
+| ![The design panel with nine frames and quick captions beside a purple page and code with a speech bubble](assets/img/screenshot-design.png) | ![The download panel with scan results, SVG and PNG buttons and a recommended print size](assets/img/screenshot-download.png) |
 
 ## Templates
 

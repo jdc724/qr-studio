@@ -88,6 +88,13 @@ try {
   await page.goto(url);
   await page.click('#connect-close');
   assert.match(await page.innerText('#result'), /Enter a web address/);
+  const demo = await page.evaluate(() => document.querySelector('#art').innerHTML);
+  await page.addScriptTag({ url: 'assets/vendor/jsQR.js' });
+  assert.equal(
+    await scan(page, Buffer.from(demo), 'image/svg+xml', 0.6),
+    SITE,
+    'the first example opens this site',
+  );
   await page.click('#tab-out');
   await page.click('#x-png');
   assert.equal(await focused(page), 'v-url', 'a download without content goes to the missing field');

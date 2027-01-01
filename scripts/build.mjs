@@ -18,6 +18,11 @@ const {
 } = JSON.parse(readFileSync(join(ROOT, 'site.json'), 'utf8'));
 const checking = process.argv.includes('--check');
 const NAME = 'QR Studio';
+const MARK =
+  '<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><g fill="none" stroke-width="7"><rect x="4.5" y="4.5" width="22" height="22" rx="6" stroke="#e2543a"/><rect x="37.5" y="4.5" width="22" height="22" rx="6" stroke="#2f7fd1"/><rect x="4.5" y="37.5" width="22" height="22" rx="6" stroke="#1f9a7c"/></g><path d="M34 34h12v12H34zM50 34h12v12H50zM34 50h12v12H34zM50 50h12v12H50z" fill="currentColor"/></svg>';
+// the corner of a QR code, large, behind page headings
+const GIANT =
+  '<svg class="giant" viewBox="0 0 70 70" aria-hidden="true"><rect width="70" height="70"/><rect x="10" y="10" width="50" height="50"/><rect x="20" y="20" width="30" height="30"/></svg>';
 
 const esc = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -78,6 +83,10 @@ ${app ? '<p>Your codes stay in this browser. Nothing you enter is sent anywhere.
 <nav aria-label="Footer"><ul><li><a href="${base || './'}">QR Studio</a></li><li><a href="${repository}">Source code on GitHub</a></li><li><a href="${repository}/issues/new/choose">Report a problem</a></li></ul></nav>
 </footer>${connect(base)}`;
 
+const tones = (look) =>
+  Object.entries(Qr.tones(look))
+    .map(([k, v]) => `--${k}:${v}`)
+    .join(';');
 function page({
   title,
   description,
@@ -90,6 +99,8 @@ function page({
   type = 'WebPage',
   extra = {},
   section,
+  look = Qr.PRESETS[1].look,
+  art = '',
 }) {
   const base = '../';
   const trail = [['Home', '', base], ...crumbs];
@@ -127,18 +138,21 @@ ${seo({ title, description, path, base, data })}
 <link rel="stylesheet" href="${base}assets/css/app.css">
 <link rel="stylesheet" href="${base}assets/css/pages.css">
 </head>
-<body>
+<body style="${tones(look)}">
 <a class="skip" href="#main">Skip to main content</a>
 <header>
-<a class="brand" href="${base}">${NAME}</a>
+<a class="brand" href="${base}">${MARK}${NAME}</a>
 <nav aria-label="Main"><ul><li><a href="${base}#studio">Studio</a></li><li><a href="${base}#codes">My codes</a></li><li><a href="${base}templates/"${current('templates')}>Templates</a></li><li><a href="${base}guide/"${current('guide')}>Guide</a></li></ul></nav>
 </header>
 <main id="main" tabindex="-1">
-<div class="hero">
+<div class="hero${art ? ' has-art' : ''}" data-eyes="${look.eyes}">${GIANT}
+<div class="words">
 <nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map(([name, , href], i) => (i === trail.length - 1 ? `<li aria-current="page">${esc(name)}</li>` : `<li><a href="${href}">${esc(name)}</a></li>`)).join('')}</ol></nav>
-<h1>${esc(heading)}</h1>
+<h1>${esc(heading).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</h1>
 <p>${esc(lead)}</p>
 ${cta}
+</div>
+${art}
 </div>
 <div class="doc">
 ${main}
@@ -155,7 +169,7 @@ ${footer(base)}
 const out = new Map();
 const drawn = new Map(TEMPLATES.map((t) => [t, Qr.normalize(t.design)]));
 const thumbs = (items) => `<ul class="thumbs">
-${list(items, (t) => `<li><img src="${t.slug}.svg" alt="" width="250" height="250" loading="lazy"><div class="about"><b>${esc(t.name)}</b><span>${esc(t.summary)}</span></div><div class="row"><a href="${t.slug}.html">Preview<span class="vh"> ${esc(t.name)}</span></a><a class="cta" href="../?use=${t.slug}">Use<span class="vh"> ${esc(t.name)} template</span></a></div></li>`)}
+${list(items, (t) => `<li style="--wall:${Qr.tones(drawn.get(t)).wall}"><img src="${t.slug}.svg" alt="" width="250" height="250" loading="lazy"><div class="about"><b>${esc(t.name)}</b><span>${esc(t.summary)}</span></div><div class="row"><a href="${t.slug}.html">Preview<span class="vh"> ${esc(t.name)}</span></a><a class="cta" href="../?use=${t.slug}">Use<span class="vh"> ${esc(t.name)} template</span></a></div></li>`)}
 </ul>`;
 for (const t of TEMPLATES) {
   const d = drawn.get(t);
@@ -179,8 +193,9 @@ for (const t of TEMPLATES) {
       ],
       cta: `<a class="cta" href="../?use=${t.slug}">Use this template</a>`,
       extra: { image: `${SITE}templates/${t.slug}.svg` },
-      main: `<div class="figure"><img src="${t.slug}.svg" alt="${esc(Qr.alt(d))}" width="360"></div>
-<h2>What is in it</h2>
+      look: d,
+      art: `<img class="poster" src="${t.slug}.svg" alt="${esc(Qr.alt(d))}" width="360">`,
+      main: `<h2>What is in it</h2>
 <p>This is a${/^[aeiou]/i.test(Qr.TYPES[d.type].name) ? 'n' : ''} ${esc(Qr.TYPES[d.type].name.replace(/^(?!Wi)./, (c) => c.toLowerCase()))} code.${Qr.advice(d).some(([level]) => level === 2) ? ' Replace the example details with your own.' : ''}</p>
 <dl class="facts">${inside.map((f) => `<div><dt>${esc(f[1])}</dt><dd>${esc(show(f))}</dd></div>`).join('')}<div><dt>Caption</dt><dd>${esc(d.caption)}</dd></div></dl>
 <h2>Before you use it</h2>
@@ -202,12 +217,15 @@ out.set(
     crumbs: [['Templates', 'templates/']],
     cta: '<a class="cta" href="../">Open QR Studio</a>',
     type: 'CollectionPage',
+    look: Qr.PRESETS.find((p) => p.name === 'Cobalt').look,
+    art: `<div class="fan">${['report-foodborne-illness', 'alert-sign-up', 'vaccine-clinic-sign-up'].map((slug) => `<img src="${slug}.svg" alt="" width="260">`).join('')}</div>`,
     main: list(groups, ([, name, items]) => `<h2>${esc(name)}</h2>\n${thumbs(items)}`),
   }),
 );
 out.set(
   'guide/index.html',
   page({
+    look: Qr.PRESETS.find((p) => p.name === 'Evergreen').look,
     title: 'How to Make QR Codes That Scan Every Time',
     description:
       'A short guide to QR codes that work: size, color, logos, captions, accessibility, safety and testing.',

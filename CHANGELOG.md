@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2027-01-01)
+
+- The whole page takes on your colors and corner shape as you design
+- Codes build themselves on screen, and camera brackets close in once a code scans
+- A bolder look for the studio, templates, guide and My codes
+- Two more ready-made brands: Cobalt and Poppy
+- Motion is left out for people who ask their device to reduce it
+
 ## 1.1.0 (2027-01-01)
 
 - Six more frames: band above, label, speech bubble, viewfinder, ribbon and phone

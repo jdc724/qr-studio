@@ -186,6 +186,8 @@ const Qr = (() => {
     ['Plum', { fg: '#4b1d52', eye: '#8a2f78', dots: 'round', eyes: 'circle', frame: 'frame' }],
     ['Brick', { fg: '#6b1f12', eye: '#a8371f', bg: '#fff8f2', eyes: 'round', frame: 'frame' }],
     ['Sunrise', { fg: '#3a2a00', eye: '#7a4a00', bg: '#fff1c2', dots: 'dots', eyes: 'round', frame: 'band' }],
+    ['Cobalt', { fg: '#1b2a8a', eye: '#2f4be0', dots: 'dots', eyes: 'round', frame: 'bubble' }],
+    ['Poppy', { fg: '#8c1235', eye: '#cf1f4d', dots: 'round', eyes: 'circle', frame: 'label' }],
   ].map(([name, look]) => ({ name, look: { ...LOOK, ...look } }));
 
   /* ---------- keeping saved or opened designs safe ---------- */
@@ -663,7 +665,7 @@ const Qr = (() => {
     }
   }
   // → { svg, n, w, h, unit } where unit is squares across the whole picture, for sharp pixel sizes
-  function draw(d, { code = read(d).code, faded = false } = {}) {
+  function draw(d, { code = read(d).code, faded = false, demo = false } = {}) {
     const { n } = code;
     const W = (n + QUIET * 2) * 10;
     const f = d.frame;
@@ -711,7 +713,7 @@ const Qr = (() => {
     const side = f === 'ribbon' && !tail ? 0 : (SIDES[f] ?? 0);
     const [w, h] = [W + side * 2, W + top + bottom];
     const body = `${back}<g${faded ? ' opacity=".22"' : ''}><path fill="${d.fg}" d="${squares(d, code)}"/><path fill="${d.eye}" fill-rule="evenodd" d="${eyes}"/>${picture(d, n)}</g>${words.map(([t, size, at]) => line(t, size, W / 2, start + above + at, ink)).join('')}`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg"${d.logo && !d.icon ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : ''} viewBox="${-side} ${-top} ${w} ${h}" width="${w}" height="${h}" role="img"><title>${esc(faded ? 'Example QR code' : alt(d))}</title>${body}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"${d.logo && !d.icon ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : ''} viewBox="${-side} ${-top} ${w} ${h}" width="${w}" height="${h}" role="img"><title>${esc(demo ? 'Example QR code that opens this site' : faded ? 'Example QR code' : alt(d))}</title>${body}</svg>`;
     return { svg, n, w, h, unit: w / 10 };
   }
   const box = (x, y, w, h, r) =>
@@ -725,6 +727,23 @@ const Qr = (() => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+  // Page colors that go with a design: a wall, a second tone for shapes on it, a pale mat around the code, and an
+  // accent for buttons and links.
+  // White words can be read on the first two, whatever colors someone picks.
+  function tones({ eye }) {
+    let wall = eye;
+    while (contrast(wall, '#ffffff') < 6) wall = mix(wall, '#000000', 0.06);
+    const deep = light(wall) < 0.015 ? mix(wall, '#ffffff', 0.14) : mix(wall, '#000000', 0.26);
+    let pale = wall; // the accent in dark mode
+    while (contrast(pale, '#142722') < 7) pale = mix(pale, '#ffffff', 0.08);
+    return {
+      wall,
+      deep,
+      mat: mix(wall, '#ffffff', 0.86),
+      acc: `light-dark(${wall},${pale})`,
+      soft: `light-dark(${mix(wall, '#ffffff', 0.93)},#142722)`,
+    };
+  }
   // Things to fix, worst first: [how bad, what to do]. 2 may stop a scan; 1 is advice.
   function advice(d) {
     const out = [];
@@ -794,5 +813,6 @@ const Qr = (() => {
     advice,
     contrast,
     printWidth,
+    tones,
   };
 })();

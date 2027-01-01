@@ -81,9 +81,33 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 }
+@property --wall {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0b5c4e;
+}
+@property --deep {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #08443a;
+}
+@property --mat {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #dbe7e2;
+}
 * {
   box-sizing: border-box;
   min-width: 0;
+}
+html {
+  transition:
+    --wall 0.6s,
+    --deep 0.6s,
+    --mat 0.6s;
+}
+.nb {
+  white-space: nowrap;
 }
 body {
   margin: 0;
@@ -218,8 +242,13 @@ header {
   border-bottom: 1px solid var(--line);
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
   font-weight: 800;
-  font-size: 18px;
+  font-size: 21px;
+  letter-spacing: -0.02em;
   margin-inline-end: auto;
   color: var(--ink);
   text-decoration: none;
@@ -254,12 +283,15 @@ main:focus {
 
 /* two-panel layout: dark stage on the left, work on the right */
 .split {
+  overflow: clip;
   display: grid;
-  grid-template-columns: 40% minmax(0, 1fr);
-  background: linear-gradient(to right, var(--stage) 40%, transparent 40%);
+  grid-template-columns: 44% minmax(0, 1fr);
+  background: linear-gradient(to right, var(--wall) 44%, transparent 44%);
 }
 .stage {
-  background: var(--stage);
+  isolation: isolate;
+  overflow-x: clip; /* the shape behind may run on below, where the page scrolls */
+  background: var(--wall);
   color: #fff;
   position: sticky;
   top: 0;
@@ -273,9 +305,10 @@ main:focus {
   --acc: #fff;
 }
 .stage h1 {
-  font-size: clamp(26px, 2.8vw, 38px);
+  font-size: clamp(34px, 4.1vw, 62px);
   font-weight: 800;
-  overflow-wrap: anywhere;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
 }
 .stage p {
   max-width: 46ch;
@@ -647,21 +680,109 @@ button:disabled {
 .stage {
   min-height: 420px;
 }
+/* the corner of a QR code, far larger than the page; its shape follows the design */
+.giant {
+  position: absolute;
+  z-index: -1;
+  width: 128%;
+  aspect-ratio: 1;
+  left: 24%;
+  top: 27%;
+  max-width: none;
+  overflow: visible;
+}
+.giant rect {
+  fill: var(--deep);
+  transition: rx 0.6s;
+}
+.giant rect:nth-child(2) {
+  fill: var(--wall);
+}
+[data-eyes='round'] .giant rect {
+  rx: 20px;
+}
+[data-eyes='round'] .giant rect:nth-child(2) {
+  rx: 11px;
+}
+[data-eyes='round'] .giant rect:nth-child(3) {
+  rx: 9px;
+}
+[data-eyes='circle'] .giant rect {
+  rx: 35px;
+}
+[data-eyes='circle'] .giant rect:nth-child(2) {
+  rx: 25px;
+}
+[data-eyes='circle'] .giant rect:nth-child(3) {
+  rx: 15px;
+}
 .sheet {
   flex: 1 1 auto;
   min-height: 0;
+  container-type: size;
   display: grid;
   place-items: center;
-  background: #dbe7e2;
-  border-radius: 10px;
-  padding: clamp(12px, 1.8vw, 24px);
 }
-.sheet svg {
+.paper {
+  --pad: 18px;
+  position: relative;
+  padding: var(--pad);
+  background: var(--mat);
+  border-radius: 6px;
+  box-shadow: 0 24px 48px -12px #0007;
+}
+.paper svg {
   display: block;
-  width: 100%;
-  height: 100%;
-  max-width: 560px;
-  max-height: 640px;
+  height: auto;
+  width: min(100cqw - 2 * var(--pad) - 36px, (100cqh - 2 * var(--pad) - 36px) * var(--ratio, 1), 560px);
+}
+/* the brackets of a camera finding the code: shown while the test reader can read it */
+.paper::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  pointer-events: none;
+  --c: #fff;
+  --l: 44px;
+  --t: 5px;
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--t),
+    linear-gradient(var(--c) 0 0) 0 0 / var(--t) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--t),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--t) var(--l),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--t),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--t) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--t),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--t) var(--l);
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: scale(1.12);
+  transition:
+    opacity 0.25s,
+    transform 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.paper[data-state='good']::after {
+  opacity: 1;
+  transform: none;
+}
+.piece {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: piece-in 0.34s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+@keyframes piece-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+.late {
+  animation: late-in 0.3s 0.95s backwards;
+}
+@keyframes late-in {
+  from {
+    opacity: 0;
+  }
 }
 .mark {
   flex: none;
@@ -689,8 +810,10 @@ button:disabled {
 }
 .result {
   display: flex;
+  align-items: center;
   gap: 12px;
   min-height: 50px;
+  font-weight: 600;
   max-width: 60ch !important;
 }
 .panel {
@@ -739,7 +862,7 @@ details .stack {
 .kinds > div {
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
 }
 .pills > div {
   display: flex;
@@ -774,6 +897,25 @@ details .stack {
 .kinds small {
   display: block;
   line-height: 1.35;
+}
+.kinds > div > label > span > svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 10px;
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kinds:not(.frames) input:checked + span {
+  background: var(--acc);
+  color: var(--onacc);
+}
+.kinds:not(.frames) input:checked + span :is(svg, small) {
+  color: inherit;
+  stroke: currentColor;
 }
 .kinds small {
   font-weight: 400;
@@ -810,7 +952,7 @@ details .stack {
   padding: 10px;
   margin-bottom: 8px;
   border-radius: 4px;
-  background: #dbe7e2;
+  background: var(--mat);
 }
 .quick {
   gap: 8px;
@@ -840,52 +982,50 @@ details .stack {
 }
 
 .looks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 142px), 1fr));
 }
 .looks li {
-  display: flex;
-  max-width: 100%;
+  position: relative;
+  display: grid;
 }
-.looks button {
+.looks [data-look] {
   display: flex;
-  gap: 10px;
-  align-items: center;
+  flex-direction: column;
+  padding: 0 0 10px;
+  border-color: var(--line);
+  overflow: hidden;
   overflow-wrap: anywhere;
-  text-align: start;
 }
-.looks button:hover {
+.looks [data-look]:hover {
+  border-color: var(--acc);
   background: var(--soft);
 }
-.looks button:not(:only-child):first-child {
-  border-radius: 8px 0 0 8px;
+.looks img {
+  width: 100%;
+  height: 150px;
+  object-fit: contain;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.looks [data-look] span {
+  padding: 0 8px;
 }
 .looks .x {
-  flex: none;
-  min-width: 44px;
-  justify-content: center;
-  border-inline-start: 0;
-  border-radius: 0 8px 8px 0;
-  padding: 8px;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
 }
 .looks .x svg {
   width: 14px;
   height: 14px;
   stroke: currentColor;
   stroke-width: 2.2;
-}
-.chips {
-  display: flex;
-}
-.chips i {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1px solid var(--edge);
-}
-.chips i + i {
-  margin-inline-start: -6px;
 }
 .color {
   display: flex;
@@ -970,11 +1110,11 @@ input[type='file'] {
 .thumbs img {
   display: block;
   width: 100%;
-  height: 250px;
+  height: 290px;
   object-fit: contain;
-  background: #dbe7e2;
+  background: var(--wall);
   border: 0;
-  padding: 16px;
+  padding: 22px;
 }
 .codes .about {
   flex: 1;
@@ -999,16 +1139,26 @@ input[type='file'] {
     background: none;
   }
   .stage {
-    position: static;
+    overflow: clip;
+    position: relative;
     height: auto;
     min-height: 0;
   }
-  .sheet svg {
-    height: min(60vh, 420px);
+  .sheet {
+    flex: none;
+    height: min(74vh, 500px);
   }
 }
 @media (max-width: 480px) {
-  .sheet svg {
-    height: min(52vh, 340px);
+  .sheet {
+    height: min(62vh, 400px);
+  }
+  .paper {
+    --pad: 12px;
+  }
+}
+@media (forced-colors: active) {
+  .giant {
+    display: none;
   }
 }

@@ -70,7 +70,7 @@ const TEMPLATES = (() => {
         'Say what to do in an emergency near the code, since a form is not checked at once.',
       ],
       {
-        ...look('Brick'),
+        ...look('Poppy'),
         type: 'link',
         v: { url: 'example.org/report' },
         caption: 'Sick after eating out? Tell us',
@@ -140,7 +140,7 @@ const TEMPLATES = (() => {
         'Check that your texting service meets your privacy rules first.',
       ],
       {
-        ...look('Harbor'),
+        ...look('Cobalt'),
         type: 'sms',
         v: { phone: '555-0100', body: 'I would like an appointment' },
         icon: 'message',

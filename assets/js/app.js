@@ -58,7 +58,8 @@
   }
 
   /* ---------- the open code ---------- */
-  const blank = (look) => Qr.normalize({ ...Qr.PRESETS[1].look, ...look, caption: '', spell: true });
+  const blank = (look) =>
+    Qr.normalize({ ...Qr.PRESETS.find((p) => p.name === 'Cobalt').look, ...look, caption: '', spell: true });
   let d = item()?.d ?? blank();
   let tab = 'what';
   // A code is added to My codes at the first change, so looking around saves nothing.
@@ -78,22 +79,40 @@
 
   /* ---------- drawing and test reading ---------- */
   const SAMPLE = Qr.encode('https://example.org');
+  // Before someone starts, the preview is a working code for this site.
+  const DEMO = Qr.encode(document.querySelector('link[rel=canonical]').href, Qr.LOOK.size);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let lively = false; // the next drawing builds itself, because the design changed a lot
   let now = null; // what is drawn: { art, text } or { error, field }
   let turn = 0,
     timer;
   function draw() {
     const made = Qr.read(d);
-    const art = Qr.draw(d, made.error ? { code: SAMPLE, faded: true } : { code: made.code });
+    const demo = made.error && !item();
+    const art = demo
+      ? Qr.draw({ ...d, caption: d.caption || 'Scan me!', spell: false }, { code: DEMO, demo })
+      : Qr.draw(d, made.error ? { code: SAMPLE, faded: true } : { code: made.code });
+    const build = lively || (now?.error && !made.error);
+    lively = false;
     now = { ...made, art };
     $('art').innerHTML = art.svg;
+    $('art').style.setProperty('--ratio', art.w / art.h);
+    // the whole page takes on the design's colors
+    for (const [k, v] of Object.entries(Qr.tones(d))) document.documentElement.style.setProperty(`--${k}`, v);
+    $('art').closest('.split').dataset.eyes = d.eyes;
     document.title = made.error && !item() ? TITLE : `${Qr.title(d)} | QR Studio`;
     clearTimeout(timer);
     const mine = ++turn;
     now.reads = null;
     if (made.error) {
-      result('wait', made.error + (/[.?!]$/.test(made.error) ? '' : ' to make your code.'));
+      result(
+        'wait',
+        made.error + (/[.?!]$/.test(made.error) ? '' : ` to make ${demo ? 'yours' : 'your code'}.`),
+      );
+      if (build && !calm.matches) assemble(art, mine);
       return;
     }
+    if (build && !calm.matches) assemble(art, mine);
     timer = setTimeout(async () => {
       let reads;
       try {
@@ -116,6 +135,36 @@
       if (tab === 'out') checks();
     }, 250);
   }
+  // Shows the code being put together: corners first, then the squares from the top left. When it is done, the
+  // plain drawing takes its place.
+  function assemble(art, mine) {
+    const [dots, eyes, ...middle] = $('art').querySelector('svg > g').children;
+    const pieces = (path, size) => {
+      const all = path.getAttribute('d').split(/(?=M)/);
+      const made = [];
+      for (let i = 0; i < all.length; i += size) {
+        const p = path.cloneNode();
+        p.setAttribute('d', all.slice(i, i + size).join(''));
+        made.push(p);
+      }
+      path.replaceWith(...made);
+      return made;
+    };
+    const piece = (p, delay) => {
+      p.classList.add('piece');
+      p.style.animationDelay = `${delay}ms`;
+    };
+    pieces(eyes, 3).forEach((p, i) => piece(p, i * 90));
+    for (const p of pieces(dots, 1)) {
+      const [x, y] = p
+        .getAttribute('d')
+        .match(/[\d.]+/g)
+        .map(Number);
+      piece(p, 200 + ((x + y) / (art.w * 2)) * 620 + Math.random() * 120);
+    }
+    middle.forEach((p) => p.classList.add('late'));
+    setTimeout(() => mine === turn && ($('art').innerHTML = art.svg), 1500);
+  }
   const MARKS = {
     good: 'M5 12.5l4.5 4.5L19 7.5',
     wait: 'M12 6v7M12 17v.01',
@@ -124,6 +173,7 @@
   const mark = (kind) =>
     `<svg class="mark ${kind}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="${MARKS[kind]}"/></svg>`;
   function result(kind, text) {
+    $('art').dataset.state = kind;
     if ($('result').textContent !== text) $('result').innerHTML = `${mark(kind)}<span>${esc(text)}</span>`;
   }
 
@@ -193,20 +243,27 @@
         : `<input ${attrs} type="${o.type === 'datetime-local' ? o.type : 'text'}"${o.type === 'url' || o.type === 'email' || o.type === 'tel' ? ` inputmode="${o.type}"` : ''} autocomplete="off"${['url', 'email', 'ssid', 'pass'].includes(id) ? ' autocapitalize="none" spellcheck="false"' : ''} value="${esc(value)}">`;
     return `<div class="f"><label for="${key}">${label}${o.need ? '' : ' <span class="opt">(optional)</span>'}</label>${o.hint ? `<small id="${key}-h">${o.hint}</small>` : ''}${control}<p class="err" id="${key}-e">${esc(wrong)}</p></div>`;
   }
+  const KIND_ICONS = {
+    link: 'globe',
+    wifi: 'wifi',
+    contact: 'people',
+    phone: 'phone',
+    sms: 'message',
+    email: 'mail',
+    event: 'calendar',
+  };
   const caption = () =>
     `<div class="f"><label for="caption">Caption <span class="opt">(optional)</span></label><small id="caption-h">Say what people get, such as “Scan to book a vaccine”.</small><input type="text" id="caption" maxlength="120" aria-describedby="caption-h" value="${esc(d.caption)}"><div class="row quick" role="group" aria-label="Quick captions">${Qr.phrases(
       d.type,
     )
       .map((t) => `<button type="button" data-say="${esc(t)}">${esc(t)}</button>`)
       .join('')}</div></div>`;
-  // a small picture of each frame, drawn once
-  const arts = {};
-  const frameArt = (frame) =>
-    (arts[frame] ??= `<img alt="" src="data:image/svg+xml,${encodeURIComponent(
-      Qr.draw(Qr.normalize({ ...Qr.PRESETS[1].look, dots: 'square', frame, caption: 'Scan me!' }), {
-        code: SAMPLE,
-      }).svg,
-    )}">`);
+  // a small picture of each frame in the colors of the design
+  const frameArt = (frame) => {
+    const { fg, eye, bg } = d;
+    const art = Qr.draw(Qr.normalize({ fg, eye, bg, frame, caption: 'Scan me!' }), { code: SAMPLE });
+    return `<img alt="" src="data:image/svg+xml,${encodeURIComponent(art.svg)}">`;
+  };
   const PANELS = {
     what() {
       const t = TYPES[d.type];
@@ -216,7 +273,11 @@
 ${radios(
   'type',
   'What should the code do?',
-  Object.entries(TYPES).map(([id, k]) => [id, `<b>${k.name}</b><small>${k.about}</small>`]),
+  Object.entries(TYPES).map(([id, k]) => [
+    id,
+    `<b>${k.name}</b><small>${k.about}</small>`,
+    `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Qr.ICONS[KIND_ICONS[id]]?.[1] ?? 'M5 6.5V4h14v2.5M12 4v16M9 20h6'}"/></svg>`,
+  ]),
   d.type,
   'kinds',
 )}
@@ -228,7 +289,7 @@ ${Qr.SPELL[d.type] ? `<label class="tick"><input type="checkbox" id="spell"${d.s
     },
     look() {
       const swatch = (l) =>
-        `<span class="chips" aria-hidden="true">${[l.fg, l.eye, l.bg].map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+        `<img alt="" style="background:${Qr.tones(l).wall}" src="data:image/svg+xml,${encodeURIComponent(Qr.draw(Qr.normalize({ ...l, caption: 'Scan me!' }), { code: SAMPLE }).svg)}">`;
       const color = (id, label) =>
         `<div class="color" role="group" aria-label="${label}"><input type="color" id="${id}-pick" data-color="${id}" aria-label="${label}, color picker" value="${d[id]}"><div class="f"><label for="${id}">${label}</label><input type="text" id="${id}" data-color="${id}" value="${d[id]}" spellcheck="false" autocapitalize="none" aria-describedby="${id}-e"><p class="err" id="${id}-e"></p></div></div>`;
       const middle = d.logo && !d.icon ? 'logo' : d.icon ? 'icon' : pick;
@@ -404,6 +465,7 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
       panel();
     } else if (['dots', 'eyes', 'frame', 'icon'].includes(t.name)) {
       d[t.name] = t.value;
+      lively = t.name !== 'icon' && t.name !== 'frame';
       // frames are made to hold words, so an empty one gets a caption to start from
       const fill = t.name === 'frame' && t.value !== 'plain' && !d.caption.trim();
       if (fill) $('caption').value = d.caption = Qr.phrases(d.type)[0];
@@ -474,6 +536,7 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
       const { icon, logo, ratio, size, ...rest } = found.look;
       Object.assign(d, kind === 'b' ? found.look : rest);
       pick = '';
+      lively = true;
       keep();
       panel();
       side.querySelector(`[data-look="${CSS.escape(b.dataset.look)}"]`)?.focus({ preventScroll: true });
@@ -571,7 +634,7 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
         const made = Qr.read(x);
         const { svg } = Qr.draw(x, made.error ? { code: SAMPLE, faded: true } : { code: made.code });
         const name = esc(Qr.title(x));
-        return `<li data-id="${esc(id)}"><img alt="" src="data:image/svg+xml,${encodeURIComponent(svg)}"><div class="about"><b>${name}</b><span>${TYPES[x.type].name}, ${new Date(t).toLocaleDateString('en-US', { dateStyle: 'medium' })}</span></div><div class="row"><button type="button" class="go" data-do="open">Open<span class="vh"> ${name}</span></button><button type="button" data-do="copy">Copy<span class="vh"> ${name}</span></button><button type="button" data-do="drop">Delete<span class="vh"> ${name}</span></button></div></li>`;
+        return `<li data-id="${esc(id)}"><img alt="" style="background:${Qr.tones(x).wall}" src="data:image/svg+xml,${encodeURIComponent(svg)}"><div class="about"><b>${name}</b><span>${TYPES[x.type].name}, ${new Date(t).toLocaleDateString('en-US', { dateStyle: 'medium' })}</span></div><div class="row"><button type="button" class="go" data-do="open">Open<span class="vh"> ${name}</span></button><button type="button" data-do="copy">Copy<span class="vh"> ${name}</span></button><button type="button" data-do="drop">Delete<span class="vh"> ${name}</span></button></div></li>`;
       })
       .join('');
   }
@@ -612,7 +675,7 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
     pick = '';
     tab = 'what';
     save();
-    draw();
+    lively = true;
     location.hash = 'studio';
     route();
     $(focus)?.focus();
@@ -682,8 +745,8 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
       codes();
       document.title = 'My codes | QR Studio';
     } else {
-      panel();
       draw();
+      panel();
     }
   }
   addEventListener('hashchange', () => {
@@ -704,5 +767,6 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
     }
   }
   draw();
+  lively = true;
   route();
 }
