@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { GROUPS, Qr, TEMPLATES } from './content.mjs';
 import { GUIDE } from './guide.mjs';
+import { PICTURES, placed } from './pictures.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const {
@@ -77,8 +78,8 @@ const connect = (base) =>
 <script src="${base}assets/js/connect.js" defer></script>`
     : '';
 
-const footer = (base, app) => `<footer>
-${app ? '<p>Your codes stay in this browser. Nothing you enter is sent anywhere. Anyone who scans a code can read what is in it, so leave out client information.</p>\n' : ''}<p>Codes made here never expire and have no tracking.</p>
+const footer = (base, app) => `<footer>${GIANT}
+${app ? '' : `<p class="big">Your turn</p>\n<a class="cta" href="${base}">Make a code</a>\n`}${app ? '<p>Your codes stay in this browser. Nothing you enter is sent anywhere. Anyone who scans a code can read what is in it, so leave out client information.</p>\n' : ''}<p>Codes made here never expire and have no tracking.</p>
 <p>Updated <time datetime="${UPDATED}">${new Date(UPDATED + 'T12:00:00Z').toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })}</time>. Templates are free to reuse with credit under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 <nav aria-label="Footer"><ul><li><a href="${base || './'}">QR Studio</a></li><li><a href="${repository}">Source code on GitHub</a></li><li><a href="${repository}/issues/new/choose">Report a problem</a></li></ul></nav>
 </footer>${connect(base)}`;
@@ -101,6 +102,7 @@ function page({
   section,
   look = Qr.PRESETS[1].look,
   art = '',
+  after = '',
 }) {
   const base = '../';
   const trail = [['Home', '', base], ...crumbs];
@@ -138,14 +140,14 @@ ${seo({ title, description, path, base, data })}
 <link rel="stylesheet" href="${base}assets/css/app.css">
 <link rel="stylesheet" href="${base}assets/css/pages.css">
 </head>
-<body style="${tones(look)}">
+<body style="${tones(look)}" data-eyes="${look.eyes}">
 <a class="skip" href="#main">Skip to main content</a>
 <header>
 <a class="brand" href="${base}">${MARK}${NAME}</a>
 <nav aria-label="Main"><ul><li><a href="${base}#studio">Studio</a></li><li><a href="${base}#codes">My codes</a></li><li><a href="${base}templates/"${current('templates')}>Templates</a></li><li><a href="${base}guide/"${current('guide')}>Guide</a></li></ul></nav>
 </header>
 <main id="main" tabindex="-1">
-<div class="hero${art ? ' has-art' : ''}" data-eyes="${look.eyes}">${GIANT}
+<div class="hero${art ? ' has-art' : ''}">${GIANT}
 <div class="words">
 <nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map(([name, , href], i) => (i === trail.length - 1 ? `<li aria-current="page">${esc(name)}</li>` : `<li><a href="${href}">${esc(name)}</a></li>`)).join('')}</ol></nav>
 <h1>${esc(heading).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</h1>
@@ -157,8 +159,9 @@ ${art}
 <div class="doc">
 ${main}
 </div>
+${after}
 </main>
-${browse(base)}
+${section === 'templates' && path.endsWith('/') ? '' : browse(base)}
 ${footer(base)}
 </body>
 </html>
@@ -168,8 +171,8 @@ ${footer(base)}
 /* ---------- pages ---------- */
 const out = new Map();
 const drawn = new Map(TEMPLATES.map((t) => [t, Qr.normalize(t.design)]));
-const thumbs = (items) => `<ul class="thumbs">
-${list(items, (t) => `<li style="--wall:${Qr.tones(drawn.get(t)).wall}"><img src="${t.slug}.svg" alt="" width="250" height="250" loading="lazy"><div class="about"><b>${esc(t.name)}</b><span>${esc(t.summary)}</span></div><div class="row"><a href="${t.slug}.html">Preview<span class="vh"> ${esc(t.name)}</span></a><a class="cta" href="../?use=${t.slug}">Use<span class="vh"> ${esc(t.name)} template</span></a></div></li>`)}
+const thumbs = (items, dir = '') => `<ul class="wall">
+${list(items, (t) => `<li style="${tones(drawn.get(t))}"><img src="${dir}${t.slug}-scene.svg" alt="" width="600" height="600" loading="lazy" style="view-transition-name:${t.slug}"><div class="about"><h3><a href="${dir}${t.slug}.html">${esc(t.name)}</a></h3><p>${esc(t.summary)}</p><a class="cta" href="${dir ? './' : '../'}?use=${t.slug}">Use<span class="vh"> ${esc(t.name)}</span> template</a></div></li>`)}
 </ul>`;
 for (const t of TEMPLATES) {
   const d = drawn.get(t);
@@ -177,7 +180,9 @@ for (const t of TEMPLATES) {
   const inside = Qr.TYPES[d.type].fields.filter(([id]) => d.v[id]);
   const show = ([id, , o]) =>
     o?.options ? o.options.find(([v]) => v === d.v[id])[1] : d.v[id].replace(/T(?=\d\d:\d\d$)/, ' ');
+  const place = placed(t.slug);
   out.set(`templates/${t.slug}.svg`, svg + '\n');
+  out.set(`templates/${t.slug}-scene.svg`, place.svg + '\n');
   out.set(
     `templates/${t.slug}.html`,
     page({
@@ -194,14 +199,19 @@ for (const t of TEMPLATES) {
       cta: `<a class="cta" href="../?use=${t.slug}">Use this template</a>`,
       extra: { image: `${SITE}templates/${t.slug}.svg` },
       look: d,
-      art: `<img class="poster" src="${t.slug}.svg" alt="${esc(Qr.alt(d))}" width="360">`,
-      main: `<h2>What is in it</h2>
+      art: `<img class="poster" src="${t.slug}-scene.svg" alt="The ${esc(t.name)} code on a ${place.where}" width="600" height="600" style="view-transition-name:${t.slug}">`,
+      main: `<div class="pair"><img class="flat" src="${t.slug}.svg" alt="${esc(Qr.alt(d))}" width="360"><div>
+<h2>What is in it</h2>
 <p>This is a${/^[aeiou]/i.test(Qr.TYPES[d.type].name) ? 'n' : ''} ${esc(Qr.TYPES[d.type].name.replace(/^(?!Wi)./, (c) => c.toLowerCase()))} code.${Qr.advice(d).some(([level]) => level === 2) ? ' Replace the example details with your own.' : ''}</p>
 <dl class="facts">${inside.map((f) => `<div><dt>${esc(f[1])}</dt><dd>${esc(show(f))}</dd></div>`).join('')}<div><dt>Caption</dt><dd>${esc(d.caption)}</dd></div></dl>
+</div></div>
+<div class="columns"><div>
 <h2>Before you use it</h2>
 <ul class="ticks">${t.tips.map((tip) => `<li>${esc(tip)}</li>`).join('')}</ul>
+</div><div>
 <h2>Learn more</h2>
-<ul class="ticks">${t.refs.map(([name, url]) => `<li><a href="${esc(url)}">${esc(name)}</a></li>`).join('')}</ul>`,
+<ul class="ticks">${t.refs.map(([name, url]) => `<li><a href="${esc(url)}">${esc(name)}</a></li>`).join('')}</ul>
+</div></div>`,
     }),
   );
 }
@@ -238,11 +248,15 @@ out.set(
     main: `<nav aria-label="On this page"><ul class="toc">
 ${list(GUIDE, ([id, h]) => `<li><a href="#${id}">${esc(h)}</a></li>`)}
 </ul></nav>
-<div class="guide">
-${list(GUIDE, ([id, h, html]) => `<h2 id="${id}">${esc(h)}</h2>\n${html}`)}
-</div>`,
+`,
+    after: list(GUIDE, ([id, h, html]) => {
+      const pic = PICTURES[id];
+      return `<section class="spread" aria-labelledby="${id}"${pic ? ` style="${tones(pic.look)}"` : ''}><div class="say"><h2 id="${id}">${esc(h)}</h2>\n${html}</div>${pic ? `<div class="show"><img src="${id}.svg" alt="${esc(pic.alt)}" width="900" height="760" loading="lazy"></div>` : ''}</section>`;
+    }),
   }),
 );
+
+for (const [id, { svg }] of Object.entries(PICTURES)) out.set(`guide/${id}.svg`, svg + '\n');
 
 /* ---------- home page blocks ---------- */
 const HOME = {
@@ -283,6 +297,20 @@ home = fill(
     },
   }) + (GOOGLE ? `\n<meta name="google-site-verification" content="${esc(GOOGLE)}">` : ''),
 );
+home = fill(
+  home,
+  'wall',
+  thumbs(
+    [
+      'vaccine-clinic-sign-up',
+      'guest-wifi',
+      'clinic-text-line',
+      'alert-sign-up',
+      'report-foodborne-illness',
+    ].map((slug) => TEMPLATES.find((t) => t.slug === slug)),
+    'templates/',
+  ),
+);
 home = fill(home, 'footer', footer('', true));
 out.set('index.html', home);
 
@@ -300,9 +328,9 @@ out.set(
 <link rel="stylesheet" href="${SITE}assets/css/app.css">
 <link rel="stylesheet" href="${SITE}assets/css/pages.css">
 </head>
-<body>
+<body data-eyes="round">
 <main>
-<div class="hero"><h1>Page not found</h1><p>The page may have moved. QR Studio links to everything.</p><a class="cta" href="${SITE}">Open QR Studio</a></div>
+<div class="hero lost">${GIANT}<h1>Page not found</h1><p>The page may have moved. QR Studio links to everything.</p><a class="cta" href="${SITE}">Open QR Studio</a></div>
 </main>
 </body>
 </html>

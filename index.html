@@ -22,9 +22,9 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"QR Studio","url":"https://jdc724.github.io/qr-studio/","inLanguage":"en"},{"@type":"WebApplication","name":"QR Studio","url":"https://jdc724.github.io/qr-studio/","description":"Make QR codes in your colors with your logo, test that they scan, and download SVG or PNG. Free, private, and the codes never expire.","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://jdc724.github.io/qr-studio/assets/img/social-card.png","dateModified":"2027-01-01"}]}</script>
 <!-- seo:end -->
-<link rel="stylesheet" href="assets/css/app.css?v=6cfd8f68">
+<link rel="stylesheet" href="assets/css/app.css?v=41cd8692">
 </head>
-<body>
+<body data-eyes="round">
 <a class="skip" href="#main" id="skip">Skip to main content</a>
 <header>
 <a class="brand" href="./"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><g fill="none" stroke-width="7"><rect x="4.5" y="4.5" width="22" height="22" rx="6" stroke="#e2543a"/><rect x="37.5" y="4.5" width="22" height="22" rx="6" stroke="#2f7fd1"/><rect x="4.5" y="37.5" width="22" height="22" rx="6" stroke="#1f9a7c"/></g><path d="M34 34h12v12H34zM50 34h12v12H50zM34 50h12v12H34zM50 50h12v12H50z" fill="currentColor"/></svg>QR Studio</a>
@@ -53,18 +53,34 @@
 <div role="tabpanel" id="p-out" aria-labelledby="tab-out" hidden></div>
 </div>
 </div>
+<div class="showcase">
+<h2>Put it where people are</h2>
+<p class="lead">Start from a template made for health departments. Change the words, the colors and the link.</p>
+<!-- wall:start -->
+<ul class="wall">
+<li style="--wall:#0b5c4e;--deep:#08443a;--mat:#dde8e6;--acc:light-dark(#0b5c4e,#95b8b2);--soft:light-dark(#eef4f3,#142722)"><img src="templates/vaccine-clinic-sign-up-scene.svg" alt="" width="600" height="600" loading="lazy" style="view-transition-name:vaccine-clinic-sign-up"><div class="about"><h3><a href="templates/vaccine-clinic-sign-up.html">Vaccine clinic sign-up</a></h3><p>Takes people from a poster or mailer straight to the appointment page.</p><a class="cta" href="./?use=vaccine-clinic-sign-up">Use<span class="vh"> Vaccine clinic sign-up</span> template</a></div></li>
+<li style="--wall:#a8371f;--deep:#7c2917;--mat:#f3e3e0;--acc:light-dark(#a8371f,#d9a99d);--soft:light-dark(#f9f1ef,#142722)"><img src="templates/guest-wifi-scene.svg" alt="" width="600" height="600" loading="lazy" style="view-transition-name:guest-wifi"><div class="about"><h3><a href="templates/guest-wifi.html">Guest Wi-Fi</a></h3><p>Connects clients in the waiting room without typing a password.</p><a class="cta" href="./?use=guest-wifi">Use<span class="vh"> Guest Wi-Fi</span> template</a></div></li>
+<li style="--wall:#2f4be0;--deep:#2338a6;--mat:#e2e6fb;--acc:light-dark(#2f4be0,#a5b0f1);--soft:light-dark(#f0f2fd,#142722)"><img src="templates/clinic-text-line-scene.svg" alt="" width="600" height="600" loading="lazy" style="view-transition-name:clinic-text-line"><div class="about"><h3><a href="templates/clinic-text-line.html">Clinic text line</a></h3><p>Starts a text message to the clinic with the first words filled in.</p><a class="cta" href="./?use=clinic-text-line">Use<span class="vh"> Clinic text line</span> template</a></div></li>
+<li style="--wall:#7a4a00;--deep:#5a3700;--mat:#ece6db;--acc:light-dark(#7a4a00,#c5b090);--soft:light-dark(#f6f2ed,#142722)"><img src="templates/alert-sign-up-scene.svg" alt="" width="600" height="600" loading="lazy" style="view-transition-name:alert-sign-up"><div class="about"><h3><a href="templates/alert-sign-up.html">Emergency alert sign-up</a></h3><p>Signs residents up for local emergency and health alerts.</p><a class="cta" href="./?use=alert-sign-up">Use<span class="vh"> Emergency alert sign-up</span> template</a></div></li>
+<li style="--wall:#b71b44;--deep:#871432;--mat:#f5dfe5;--acc:light-dark(#b71b44,#e09baf);--soft:light-dark(#faeff2,#142722)"><img src="templates/report-foodborne-illness-scene.svg" alt="" width="600" height="600" loading="lazy" style="view-transition-name:report-foodborne-illness"><div class="about"><h3><a href="templates/report-foodborne-illness.html">Report a foodborne illness</a></h3><p>Opens the complaint form while the details are fresh.</p><a class="cta" href="./?use=report-foodborne-illness">Use<span class="vh"> Report a foodborne illness</span> template</a></div></li>
+</ul>
+<!-- wall:end -->
+<p><a class="cta" href="templates/">See all templates</a></p>
+</div>
 </section>
-<section id="v-codes" class="single" aria-labelledby="h-codes" hidden>
-<div class="row sp"><h1 id="h-codes" tabindex="-1">My codes</h1><button type="button" class="go" id="new">New code</button></div>
+<section id="v-codes" aria-labelledby="h-codes" hidden>
+<div class="banner"><svg class="giant" viewBox="0 0 70 70" aria-hidden="true"><rect width="70" height="70"/><rect x="10" y="10" width="50" height="50"/><rect x="20" y="20" width="30" height="30"/></svg><h1 id="h-codes" tabindex="-1">My codes</h1><button type="button" class="go" id="new">New code</button></div>
+<div class="single">
 <p id="none">You have no saved codes yet. Codes are saved here as you make them.</p>
 <ul class="codes" id="list"></ul>
 <h2>Back up or move your codes</h2>
 <p>Your codes and brands are saved in this browser only. Download a backup to keep a copy, open it on another computer or send it to a colleague. It includes any Wi-Fi passwords you entered.</p>
 <div class="row"><button type="button" id="backup">Download backup</button><button type="button" id="restore">Open a backup</button><input type="file" id="restore-file" accept=".json,application/json" aria-label="Choose a backup file" hidden></div>
+</div>
 </section>
 </main>
 <!-- footer:start -->
-<footer>
+<footer><svg class="giant" viewBox="0 0 70 70" aria-hidden="true"><rect width="70" height="70"/><rect x="10" y="10" width="50" height="50"/><rect x="20" y="20" width="30" height="30"/></svg>
 <p>Your codes stay in this browser. Nothing you enter is sent anywhere. Anyone who scans a code can read what is in it, so leave out client information.</p>
 <p>Codes made here never expire and have no tracking.</p>
 <p>Updated <time datetime="2027-01-01">January 1, 2027</time>. Templates are free to reuse with credit under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
@@ -83,9 +99,9 @@
 <p id="note" role="status"></p>
 <script src="assets/vendor/qrcode.js?v=79ec86f8"></script>
 <script src="assets/js/glyphs.js?v=90ef171e"></script>
-<script src="assets/js/qr.js?v=665e56fc"></script>
+<script src="assets/js/qr.js?v=3dbdd5ee"></script>
 <script src="assets/js/scenes.js?v=36913b42"></script>
 <script src="assets/js/data.js?v=21e2dd5e"></script>
-<script src="assets/js/app.js?v=6ef54ce8"></script>
+<script src="assets/js/app.js?v=de11cd34"></script>
 </body>
 </html>

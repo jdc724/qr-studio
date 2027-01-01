@@ -22,6 +22,8 @@ Generate branded QR codes with SVG and PNG exports.
 - **Includes people who can't scan.** It can print the address or number under the code, and it writes the alt text.
 - **Keeps your work private.** There are no accounts or analytics. Codes go straight to your address and never expire.
 
+![Templates shown on a poster, a table sign and a tote bag, each on a block of its own color](assets/img/screenshot-templates.png)
+
 | Design | Download |
 | --- | --- |
 | ![The design panel with nine frames and quick captions beside a purple page and code with a speech bubble](assets/img/screenshot-design.png) | ![A code shown on a table sign beside the download panel, with scan results, SVG and PNG buttons and a recommended print size](assets/img/screenshot-download.png) |
@@ -71,6 +73,7 @@ assets/js/app.js      Pages, editing, test reading and downloads
 assets/js/glyphs.js   Letter outlines for captions
 assets/vendor/        QR code maker and reader
 scripts/guide.mjs     Guide
+scripts/pictures.mjs  Pictures for the guide and templates
 templates/, guide/    Generated pages
 scripts/              Build, checks and tests
 site.json             Site address and last-updated date

@@ -98,7 +98,7 @@
     show();
     // the whole page takes on the design's colors
     for (const [k, v] of Object.entries(Qr.tones(d))) document.documentElement.style.setProperty(`--${k}`, v);
-    $('art').closest('.split').dataset.eyes = d.eyes;
+    document.body.dataset.eyes = d.eyes;
     document.title = made.error && !item() ? TITLE : `${Qr.title(d)} | QR Studio`;
     clearTimeout(timer);
     const mine = ++turn;

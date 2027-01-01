@@ -880,5 +880,6 @@ const Qr = (() => {
     mix,
     fromPixels,
     surprise,
+    line,
   };
 })();

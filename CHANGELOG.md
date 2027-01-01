@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 (2027-01-01)
+
+- The guide explains each point with a picture drawn from real codes
+- Templates are shown on posters, signs, cards and bags, and their pictures grow into the next page
+- The home page shows templates below the studio
+- My codes, the footer and the “not found” page match the rest
+
 ## 1.3.0 (2027-01-01)
 
 - See a code on a poster, table sign, card or tote bag, and save the picture
