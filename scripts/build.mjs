@@ -73,7 +73,7 @@ const connect = (base) =>
     : '';
 
 const footer = (base, app) => `<footer>
-${app ? '<p>Your codes stay in this browser. Nothing you enter is sent anywhere. Anyone who scans a code can read what is in it, so leave out client information.</p>\n' : ''}<p>Codes made here never expire and have no tracking. QR Code is a registered trademark of DENSO WAVE INCORPORATED.</p>
+${app ? '<p>Your codes stay in this browser. Nothing you enter is sent anywhere. Anyone who scans a code can read what is in it, so leave out client information.</p>\n' : ''}<p>Codes made here never expire and have no tracking.</p>
 <p>Updated <time datetime="${UPDATED}">${new Date(UPDATED + 'T12:00:00Z').toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })}</time>. Templates are free to reuse with credit under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 <nav aria-label="Footer"><ul><li><a href="${base || './'}">QR Studio</a></li><li><a href="${repository}">Source code on GitHub</a></li><li><a href="${repository}/issues/new/choose">Report a problem</a></li></ul></nav>
 </footer>${connect(base)}`;
