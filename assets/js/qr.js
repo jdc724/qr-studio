@@ -744,6 +744,69 @@ const Qr = (() => {
       soft: `light-dark(${mix(wall, '#ffffff', 0.93)},#142722)`,
     };
   }
+  const darken = (color, least) => {
+    while (contrast(color, '#ffffff') < least) color = mix(color, '#000000', 0.06);
+    return color;
+  };
+  const hsl = (h, s, l) =>
+    '#' +
+    [0, 8, 4]
+      .map((n) => {
+        const k = (n + h / 30) % 12;
+        const v = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+        return Math.round(v * 255)
+          .toString(16)
+          .padStart(2, '0');
+      })
+      .join('');
+  // Code and corner colors from the pixels of a logo: its strongest color, and a second one when there is one.
+  function fromPixels(data) {
+    const bins = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b, a] = data.slice(i, i + 4);
+      if (a < 200) continue;
+      const key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
+      const bin = bins.get(key) ?? [0, 0, 0, 0];
+      [r, g, b, 1].forEach((v, n) => (bin[n] += v));
+      bins.set(key, bin);
+    }
+    const total = [...bins.values()].reduce((n, b) => n + b[3], 0);
+    const found = [...bins.values()]
+      .filter((b) => b[3] > total * 0.01)
+      .map(([r, g, b, n]) => {
+        const rgb = [r, g, b].map((v) => v / n);
+        const spread = Math.max(...rgb) - Math.min(...rgb);
+        return { rgb, spread, weight: n * (spread < 28 ? 0.02 : 0.3 + spread / 255) };
+      })
+      .sort((a, b) => b.weight - a.weight);
+    // white and near-white say nothing about a brand
+    const useful = found.filter((c) => c.spread >= 28 || Math.max(...c.rgb) < 200);
+    if (!useful.length) return { fg: '#1c1c1c', eye: '#1c1c1c', bg: '#ffffff' };
+    const text = ({ rgb }) => '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+    // colors point in different directions when their hues differ
+    const apart = (a, b) => {
+      const [x, y] = [a, b].map(({ rgb }) => rgb.map((v) => v - (rgb[0] + rgb[1] + rgb[2]) / 3));
+      const dot = x.reduce((n, v, i) => n + v * y[i], 0);
+      return dot / (Math.hypot(...x) * Math.hypot(...y) || 1) < 0.8;
+    };
+    const [main] = useful;
+    const other = useful.find((c) => c.spread >= 28 && c.weight > main.weight * 0.08 && apart(c, main));
+    return { fg: darken(text(main), 8), eye: darken(text(other ?? main), 4.6), bg: '#ffffff' };
+  }
+  // A look nobody chose. Every color pair can be read and scanned.
+  function surprise(random = Math.random) {
+    const pick = (list) => list[Math.floor(random() * list.length)];
+    const hue = random() * 360;
+    const second = (hue + pick([0, 0, 28, 180, 210])) % 360;
+    return {
+      fg: darken(hsl(hue, 0.55 + random() * 0.35, 0.26), 8),
+      eye: darken(hsl(second, 0.7 + random() * 0.25, 0.46), 5.6),
+      bg: pick(['#ffffff', '#ffffff', hsl(hue, 0.9, 0.97)]),
+      dots: pick(Object.keys(DOTS)),
+      eyes: pick(Object.keys(EYES)),
+      frame: pick(Object.keys(FRAMES)),
+    };
+  }
   // Things to fix, worst first: [how bad, what to do]. 2 may stop a scan; 1 is advice.
   function advice(d) {
     const out = [];
@@ -814,5 +877,8 @@ const Qr = (() => {
     contrast,
     printWidth,
     tones,
+    mix,
+    fromPixels,
+    surprise,
   };
 })();

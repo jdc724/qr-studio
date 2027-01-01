@@ -137,6 +137,47 @@ for (let i = 0; i < 2000; i++) {
     `${eye}: page colors are hard to read`,
   );
 }
+// looks made by "Surprise me" can always be read and scanned
+for (let i = 0; i < 1000; i++) {
+  const look = Qr.surprise(() => roll(1e6) / 1e6);
+  const d = Qr.normalize({
+    ...look,
+    type: 'link',
+    v: { url: 'health.gov' },
+    caption: 'Scan me!',
+    spell: true,
+  });
+  need(
+    Object.entries(look).every(([k, v]) => d[k] === v),
+    `Surprise ${i}: not a valid look`,
+  );
+  need(Qr.advice(d).length === 0, `Surprise ${i}: ${JSON.stringify(look)} ${Qr.advice(d)[0]?.[1]}`);
+}
+// colors taken from logos: [pixels as red, green, blue, opacity and how many, then a check]
+const logoLook = (...parts) =>
+  Qr.fromPixels(parts.flatMap(([r, g, b, a, n]) => Array.from({ length: n }, () => [r, g, b, a]).flat()));
+const hue = (c, strong) => {
+  const rgb = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  return rgb.indexOf(Math.max(...rgb)) === 'rgb'.indexOf(strong);
+};
+const two = logoLook(
+  [255, 255, 255, 255, 900],
+  [220, 40, 40, 255, 300],
+  [30, 60, 200, 255, 120],
+  [0, 255, 0, 0, 900],
+);
+need(hue(two.fg, 'r') && hue(two.eye, 'b'), `Logo colors: ${JSON.stringify(two)}`);
+for (const look of [
+  two,
+  logoLook([255, 240, 0, 255, 50]),
+  logoLook([255, 255, 255, 255, 50]),
+  logoLook([0, 0, 0, 0, 50]),
+  logoLook([40, 40, 40, 255, 50]),
+])
+  need(
+    Qr.contrast(look.fg, look.bg) >= 4.5 && Qr.contrast(look.eye, look.bg) >= 4.5,
+    `Logo colors are too pale: ${JSON.stringify(look)}`,
+  );
 need(new Set(TEMPLATES.map((t) => t.slug)).size === TEMPLATES.length, 'Template slugs must be unique');
 for (const t of TEMPLATES) {
   const d = Qr.normalize(t.design);

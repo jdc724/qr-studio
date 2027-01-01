@@ -95,8 +95,7 @@
     const build = lively || (now?.error && !made.error);
     lively = false;
     now = { ...made, art };
-    $('art').innerHTML = art.svg;
-    $('art').style.setProperty('--ratio', art.w / art.h);
+    show();
     // the whole page takes on the design's colors
     for (const [k, v] of Object.entries(Qr.tones(d))) document.documentElement.style.setProperty(`--${k}`, v);
     $('art').closest('.split').dataset.eyes = d.eyes;
@@ -135,9 +134,62 @@
       if (tab === 'out') checks();
     }, 250);
   }
+  // The preview is the code itself, or a place where people will meet it.
+  let place = '';
+  function show() {
+    const { art } = now;
+    $('art').innerHTML = place ? Scenes.draw(d, art, place) : art.svg;
+    $('art').style.setProperty('--ratio', place ? 1 : art.w / art.h);
+    $('art').classList.toggle('scene', !!place);
+    $('shot').hidden = !place;
+  }
+  $('places').innerHTML = Object.entries({ '': 'Code only', ...Scenes.NAMES })
+    .map(
+      ([id, name]) =>
+        `<label><input type="radio" name="place" value="${id}"${id ? '' : ' checked'}><span>${name}</span></label>`,
+    )
+    .join('');
+  $('places').addEventListener('change', (e) => {
+    place = e.target.value;
+    turn++; // stops a code that is still building itself
+    lively = !place;
+    draw();
+    if (!calm.matches && place)
+      $('art').animate(
+        [
+          { opacity: 0, transform: 'scale(.94)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        {
+          duration: 420,
+          easing: 'cubic-bezier(.2,1.3,.4,1)',
+        },
+      );
+  });
+  $('shot').addEventListener('click', async () => {
+    if (now.error) return stuck();
+    try {
+      const [canvas] = await paint({ svg: Scenes.draw(d, now.art, place), unit: 100, h: 1000 }, 20);
+      download(await toPng(canvas), fileName('png').replace('.png', `-${place}.png`));
+      say('Picture downloaded');
+    } catch {
+      say('The picture could not be made in this browser', true);
+    }
+  });
+  // The code leans toward the pointer, like a card in the hand.
+  const stage = document.querySelector('.stage');
+  stage.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || calm.matches) return;
+    const b = stage.getBoundingClientRect();
+    const [x, y] = [(e.clientX - b.left) / b.width - 0.5, (e.clientY - b.top) / b.height - 0.5];
+    $('art').style.transform = `rotateX(${(-y * 9).toFixed(2)}deg) rotateY(${(x * 11).toFixed(2)}deg)`;
+  });
+  stage.addEventListener('pointerleave', () => ($('art').style.transform = ''));
+
   // Shows the code being put together: corners first, then the squares from the top left. When it is done, the
   // plain drawing takes its place.
   function assemble(art, mine) {
+    if (place) return;
     const [dots, eyes, ...middle] = $('art').querySelector('svg > g').children;
     const pieces = (path, size) => {
       const all = path.getAttribute('d').split(/(?=M)/);
@@ -163,7 +215,7 @@
       piece(p, 200 + ((x + y) / (art.w * 2)) * 620 + Math.random() * 120);
     }
     middle.forEach((p) => p.classList.add('late'));
-    setTimeout(() => mine === turn && ($('art').innerHTML = art.svg), 1500);
+    setTimeout(() => mine === turn && show(), 1500);
   }
   const MARKS = {
     good: 'M5 12.5l4.5 4.5L19 7.5',
@@ -299,7 +351,8 @@ ${Qr.SPELL[d.type] ? `<label class="tick"><input type="checkbox" id="spell"${d.s
         `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`,
       ];
       return `<section><h2>Brands</h2>
-<p>Use a ready-made set of colors and shapes, or save your own below.</p>
+<div class="row magic"><button type="button" class="go" id="match">Match my logo</button><button type="button" id="surprise">Surprise me</button><button type="button" id="undo"${looks.length ? '' : ' hidden'}>Undo</button><input type="file" id="match-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-label="Choose your logo" hidden></div>
+<p>Add your logo and the colors follow, or pick a ready-made brand.</p>
 <ul class="looks">${[...store.brands.map((b) => [b, `b:${b.id}`]), ...Qr.PRESETS.map((p, i) => [p, `p:${i}`])]
         .map(
           ([b, id]) =>
@@ -359,6 +412,17 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
 <section><h2>Alt text</h2><p>Paste this into the alt text box wherever you place the picture.</p><p class="try" id="alt"></p><div class="row"><button type="button" id="x-alt">Copy alt text</button></div></section>`;
     },
   };
+  const looks = []; // earlier looks, for Undo
+  // Changes colors and shapes together, and remembers what they were.
+  function relook(look) {
+    looks.push(Qr.normalizeLook(d));
+    if (looks.length > 30) looks.shift();
+    Object.assign(d, Qr.normalizeLook({ ...d, ...look }));
+    lively = true;
+    pick = '';
+    keep();
+    panel();
+  }
   let pick = '', // the kind of picture someone chose before adding it
     far = 1;
   function checks() {
@@ -472,14 +536,15 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
       keep();
       if (fill) say(`Caption set to “${d.caption}” You can change it below.`);
     } else if (t.id === 'logo') addLogo(t.files[0]);
+    else if (t.id === 'match-file') addLogo(t.files[0], true);
     else if (t.id === 'far') {
       far = +t.value;
       checks();
     }
   });
-  async function addLogo(file) {
+  async function addLogo(file, match = false) {
     if (!file) return;
-    const wrong = (text) => ($('logo-e').textContent = text);
+    const wrong = (text) => (match ? say(text, true) : ($('logo-e').textContent = text));
     if (file.size > 15e6) return wrong('This file is larger than 15 MB. Choose a smaller one.');
     const url = URL.createObjectURL(file);
     try {
@@ -497,13 +562,11 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      d.logo = canvas.toDataURL('image/png');
-      d.ratio = w / h;
-      d.icon = '';
-      d = Qr.normalize(d);
-      keep();
-      panel('size');
-      say('Logo added');
+      const look = { logo: canvas.toDataURL('image/png'), ratio: w / h, icon: '' };
+      if (match) Object.assign(look, Qr.fromPixels(ctx.getImageData(0, 0, canvas.width, canvas.height).data));
+      relook(look);
+      if (!match) $('size').focus();
+      say(match ? 'Colors matched to your logo' : 'Logo added');
     } catch {
       wrong('This file could not be opened as a picture. Try a PNG.');
     } finally {
@@ -534,11 +597,7 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
       const found = kind === 'b' ? store.brands.find((x) => x.id === id) : Qr.PRESETS[id];
       // ready-made looks leave the picture alone
       const { icon, logo, ratio, size, ...rest } = found.look;
-      Object.assign(d, kind === 'b' ? found.look : rest);
-      pick = '';
-      lively = true;
-      keep();
-      panel();
+      relook(kind === 'b' ? found.look : rest);
       side.querySelector(`[data-look="${CSS.escape(b.dataset.look)}"]`)?.focus({ preventScroll: true });
       say(`${found.name} applied`);
     } else if (b.dataset.unbrand) {
@@ -550,6 +609,18 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
         side.querySelector('[data-look]').focus();
         say('Brand deleted');
       });
+    } else if (b.id === 'match') $('match-file').click();
+    else if (b.id === 'surprise') {
+      relook(Qr.surprise());
+      say('New look. Press again for another.');
+    } else if (b.id === 'undo') {
+      const last = looks.pop();
+      Object.assign(d, last);
+      lively = true;
+      pick = '';
+      keep();
+      panel(looks.length ? 'undo' : 'surprise');
+      say('Went back to the look before');
     } else if (b.id.startsWith('x-')) exporting(b.id.slice(2));
   });
 
@@ -589,18 +660,22 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
         .replace(/^-|-$/g, '')
         .slice(0, 60) || 'qr-code'
     }.${ext}`;
-  const png = async () => {
-    const [canvas] = await paint(now.art, Math.ceil(+$('px').value / now.art.unit));
-    return new Promise((resolve, reject) =>
+  const toPng = (canvas) =>
+    new Promise((resolve, reject) =>
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No picture'))), 'image/png'),
     );
+  const png = async () => {
+    const [canvas] = await paint(now.art, Math.ceil(+$('px').value / now.art.unit));
+    return toPng(canvas);
   };
+  // the content is not finished, so go to the field that needs attention
+  function stuck() {
+    go('what', 'v-' + now.field);
+    errors();
+    say(now.error, true);
+  }
   async function exporting(kind) {
-    if (now.error) {
-      go('what', 'v-' + now.field);
-      errors();
-      return say(now.error, true);
-    }
+    if (now.error) return stuck();
     try {
       if (kind === 'svg') {
         download(new Blob([now.art.svg], { type: 'image/svg+xml' }), fileName('svg'));
@@ -672,6 +747,7 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
     store.cur = i?.id ?? '';
     // a new code starts with the look of the last one
     d = i?.d ?? blank(Qr.normalizeLook(d));
+    looks.length = 0;
     pick = '';
     tab = 'what';
     save();

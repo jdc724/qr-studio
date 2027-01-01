@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (2027-01-01)
+
+- See a code on a poster, table sign, card or tote bag, and save the picture
+- “Match my logo” takes the colors from a logo
+- “Surprise me” makes a new look that can always be read, and Undo goes back
+- The preview leans toward the pointer
+
 ## 1.2.0 (2027-01-01)
 
 - The whole page takes on your colors and corner shape as you design

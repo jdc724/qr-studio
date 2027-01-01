@@ -175,6 +175,44 @@ try {
   await shows(page, 'note', 'County saved');
   await shows(page, 'result', 'can read this code');
 
+  /* ---------- logo colors, surprises and undo ---------- */
+  await page.click('#tab-look');
+  const before = await saved(page);
+  await page.setInputFiles('#match-file', {
+    name: 'x.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('no'),
+  });
+  await shows(page, 'note', 'could not be opened');
+  await page.setInputFiles('#match-file', { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: logo });
+  await shows(page, 'note', 'Colors matched');
+  const matched = await saved(page);
+  assert.match(matched.fg, /^#[6-9a-f]/, 'the code takes the red of the logo');
+  assert.equal(matched.frame, before.frame, 'matching a logo keeps the frame');
+  await page.click('#surprise');
+  assert.equal(await focused(page), 'surprise');
+  assert.equal((await saved(page)).logo, matched.logo, 'a surprise keeps the logo');
+  await page.click('#undo');
+  assert.equal((await saved(page)).fg, matched.fg);
+  await page.click('#undo');
+  assert.deepEqual(await saved(page), before, 'undo goes all the way back');
+
+  /* ---------- places ---------- */
+  for (const place of ['poster', 'table', 'card', 'tote']) {
+    await page.check(`[name=place][value=${place}]`);
+    const shot = await grab(page, '#shot');
+    assert.ok(shot.name.endsWith(`-${place}.png`), shot.name);
+    assert.equal(shot.data.readUInt32BE(16), 2000);
+    const reads = [];
+    for (const scale of [0.3, 0.4, 0.5, 0.7]) reads.push(await scan(page, shot.data, 'image/png', scale));
+    assert.ok(
+      reads.includes('https://health.example.gov/flu'),
+      `the code can be scanned in the ${place} picture`,
+    );
+  }
+  await page.check('[name=place][value=""]');
+  assert.ok(await page.isHidden('#shot'));
+
   /* ---------- downloads ---------- */
   await page.click('#tab-out');
   await page.fill('#name', 'Flu clínic 2027!');
@@ -363,6 +401,11 @@ try {
     await view.click('#tab-out');
     await shows(view, 'result', 'can read this code');
     await audit(view, `download, ready ${at}`);
+    for (const place of ['poster', 'table', 'card', 'tote']) {
+      await view.check(`[name=place][value=${place}]`);
+      await audit(view, `${place} ${at}`);
+      views++;
+    }
     await view.click('#n-codes');
     await view.waitForSelector('#list li');
     await audit(view, `my codes ${at}`);
