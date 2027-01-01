@@ -25,7 +25,9 @@ async function open(options) {
   const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(`Script error: ${e.message}`));
   // the "not found" page uses full addresses, because it can appear at any depth
-  await page.route(`${SITE}**`, (r) => r.fulfill({ path: ROOT + r.request().url().slice(SITE.length) }));
+  await page.route(`${SITE}**`, (r) =>
+    r.fulfill({ path: ROOT + r.request().url().slice(SITE.length).replace(/\?.*/, '') }),
+  );
   page.on('request', (r) => {
     if (!r.url().startsWith(SITE) && !/^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.url()))
       problems.push(`Asked another site for ${r.url()}`);

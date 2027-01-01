@@ -1,6 +1,7 @@
 // Writes every generated file: templates/*.html, templates/*.svg, guide/index.html, sitemap.xml, 404.html,
 // and the marked blocks in index.html.
 // Run "npm run build" after editing content. "npm run build -- --check" fails if output is out of date.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -301,6 +302,25 @@ ${list(paths, (p) => `<url><loc>${SITE}${p}</loc><lastmod>${UPDATED}</lastmod></
 </urlset>
 `,
 );
+
+/* ---------- versions ---------- */
+// Browsers keep scripts and styles for a while. An address that changes with the file makes them fetch a new
+// version at once, and never mix old and new files on one page.
+const versions = {};
+const version = (file) =>
+  (versions[file] ??= createHash('sha256')
+    .update(readFileSync(join(ROOT, file)))
+    .digest('hex')
+    .slice(0, 8));
+for (const [path, text] of out)
+  if (path.endsWith('.html'))
+    out.set(
+      path,
+      text.replace(
+        /((?:href|src)="[^"?]*?)(assets\/(?:css|js|vendor)\/[\w.-]+\.(?:css|js))(?:\?v=\w+)?"/g,
+        (_, before, file) => `${before}${file}?v=${version(file)}"`,
+      ),
+    );
 
 /* ---------- write or compare ---------- */
 const stale = [];

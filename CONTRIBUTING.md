@@ -38,7 +38,7 @@ npm test
 npm start                         # http://127.0.0.1:8080/
 ```
 
-Don't edit files in `templates/` or `guide/`, `sitemap.xml`, `404.html`, or the marked blocks in `index.html`. The build overwrites them. Update the date in `site.json` when content changes.
+Don't edit files in `templates/` or `guide/`, `sitemap.xml`, `404.html`, or the marked blocks in `index.html`. The build overwrites them. Run it after changing any script or style too, because pages link to each file by version. Update the date in `site.json` when content changes.
 
 If you change how codes are drawn, scan a few files from `test-output/` with an iPhone and an Android phone.
 
