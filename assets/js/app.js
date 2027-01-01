@@ -193,6 +193,20 @@
         : `<input ${attrs} type="${o.type === 'datetime-local' ? o.type : 'text'}"${o.type === 'url' || o.type === 'email' || o.type === 'tel' ? ` inputmode="${o.type}"` : ''} autocomplete="off"${['url', 'email', 'ssid', 'pass'].includes(id) ? ' autocapitalize="none" spellcheck="false"' : ''} value="${esc(value)}">`;
     return `<div class="f"><label for="${key}">${label}${o.need ? '' : ' <span class="opt">(optional)</span>'}</label>${o.hint ? `<small id="${key}-h">${o.hint}</small>` : ''}${control}<p class="err" id="${key}-e">${esc(wrong)}</p></div>`;
   }
+  const caption = () =>
+    `<div class="f"><label for="caption">Caption <span class="opt">(optional)</span></label><small id="caption-h">Say what people get, such as “Scan to book a vaccine”.</small><input type="text" id="caption" maxlength="120" aria-describedby="caption-h" value="${esc(d.caption)}"><div class="row quick" role="group" aria-label="Quick captions">${Qr.phrases(
+      d.type,
+    )
+      .map((t) => `<button type="button" data-say="${esc(t)}">${esc(t)}</button>`)
+      .join('')}</div></div>`;
+  // a small picture of each frame, drawn once
+  const arts = {};
+  const frameArt = (frame) =>
+    (arts[frame] ??= `<img alt="" src="data:image/svg+xml,${encodeURIComponent(
+      Qr.draw(Qr.normalize({ ...Qr.PRESETS[1].look, dots: 'square', frame, caption: 'Scan me!' }), {
+        code: SAMPLE,
+      }).svg,
+    )}">`);
   const PANELS = {
     what() {
       const t = TYPES[d.type];
@@ -208,7 +222,7 @@ ${radios(
 )}
 <div class="stack">${show(t.fields.filter((f) => !f[2]?.more))}</div>
 ${extra.length ? `<details${extra.some((f) => d.v[f[0]]) ? ' open' : ''}><summary>${t.more[0]}</summary><p>${t.more[1]}</p><div class="stack">${show(extra)}</div></details>` : ''}
-<div class="f"><label for="caption">Caption <span class="opt">(optional)</span></label><small id="caption-h">Say what people get, such as “Scan to book a vaccine”.</small><input type="text" id="caption" maxlength="120" aria-describedby="caption-h" value="${esc(d.caption)}"></div>
+${caption()}
 ${Qr.SPELL[d.type] ? `<label class="tick"><input type="checkbox" id="spell"${d.spell ? ' checked' : ''}><span>Print the ${Qr.SPELL[d.type].toLowerCase()} too<small>For people who cannot scan a code.</small></span></label>` : ''}
 <div class="row"><button type="button" class="go" data-go="look">Next: design</button></div>`;
     },
@@ -235,7 +249,16 @@ ${Qr.SPELL[d.type] ? `<label class="tick"><input type="checkbox" id="spell"${d.s
 <section><h2>Shapes</h2>
 ${radios('dots', 'Small squares', Object.entries(Qr.DOTS), d.dots)}
 ${radios('eyes', 'Corners', Object.entries(Qr.EYES), d.eyes)}
-${radios('frame', 'Caption style', Object.entries(Qr.FRAMES), d.frame)}</section>
+</section>
+<section><h2>Frame and caption</h2>
+${radios(
+  'frame',
+  'Frame',
+  Object.entries(Qr.FRAMES).map(([id, name]) => [id, name, frameArt(id)]),
+  d.frame,
+  'kinds frames',
+)}
+${caption()}</section>
 <section><h2>Picture in the middle</h2>
 ${radios(
   'middle',
@@ -381,7 +404,11 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
       panel();
     } else if (['dots', 'eyes', 'frame', 'icon'].includes(t.name)) {
       d[t.name] = t.value;
+      // frames are made to hold words, so an empty one gets a caption to start from
+      const fill = t.name === 'frame' && t.value !== 'plain' && !d.caption.trim();
+      if (fill) $('caption').value = d.caption = Qr.phrases(d.type)[0];
       keep();
+      if (fill) say(`Caption set to “${d.caption}” You can change it below.`);
     } else if (t.id === 'logo') addLogo(t.files[0]);
     else if (t.id === 'far') {
       far = +t.value;
@@ -436,7 +463,11 @@ ${d.logo || d.icon ? `<div class="f"><label for="size">Size of the picture</labe
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.go) go(b.dataset.go);
-    else if (b.dataset.look) {
+    else if (b.dataset.say) {
+      $('caption').value = d.caption = b.dataset.say;
+      keep();
+      say(`Caption set to “${d.caption}”`);
+    } else if (b.dataset.look) {
       const [kind, id] = b.dataset.look.split(':');
       const found = kind === 'b' ? store.brands.find((x) => x.id === id) : Qr.PRESETS[id];
       // ready-made looks leave the picture alone

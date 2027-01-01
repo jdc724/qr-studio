@@ -13,6 +13,7 @@ Generate branded QR codes with SVG and PNG exports.
 ## What it does
 
 - **Matches your brand.** Choose colors, shapes, a caption and a logo or symbol, then save them as a brand for next time.
+- **Gets noticed.** Nine frames, from a simple border to a speech bubble, ribbon or phone, with quick captions such as “Scan me!”.
 - **Checks that it scans.** Every design is read back as you make it, with advice on color, content and print size.
 - **Exports for print and screen.** SVG stays sharp at any size. PNG comes in three sizes. Captions are drawn as shapes, so they need no font.
 - **Covers more than links.** Web pages, Wi-Fi, contact cards, calls, texts, email, events and plain text.
@@ -21,7 +22,7 @@ Generate branded QR codes with SVG and PNG exports.
 
 | Design | Download |
 | --- | --- |
-| ![The design panel with color, shape and symbol choices beside a purple framed code](assets/img/screenshot-design.png) | ![The download panel with scan results, SVG and PNG buttons and a recommended print size](assets/img/screenshot-download.png) |
+| ![The design panel with nine frames and quick captions beside a purple code with a speech bubble](assets/img/screenshot-design.png) | ![The download panel with scan results, SVG and PNG buttons and a recommended print size](assets/img/screenshot-download.png) |
 
 ## Templates
 
@@ -72,7 +73,7 @@ scripts/              Build, checks and tests
 site.json             Site address and last-updated date
 ```
 
-`npm run validate` makes 300 codes and reads each one back with a separate program. `npm test` scans 180 finished designs, covering every mix of shapes with and without logos. Neither replaces scanning a printed copy with a phone.
+`npm run validate` makes 300 codes and reads each one back with a separate program. `npm test` scans 225 finished designs, covering every mix of shapes with and without logos, and every frame. Neither replaces scanning a printed copy with a phone.
 
 ## Accessibility
 

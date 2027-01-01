@@ -137,6 +137,15 @@ try {
   assert.equal(await page.inputValue('#fg-pick'), '#123b6d');
   await page.check('#dots-dots');
   await page.check('#frame-frame');
+  assert.equal(await page.inputValue('#caption'), 'Scan to find a flu shot', 'a frame keeps the caption');
+  await page.fill('#caption', '');
+  await page.check('#frame-bubble');
+  assert.equal(await page.inputValue('#caption'), 'Scan me!', 'a frame without words gets some');
+  assert.equal(await focused(page), 'frame-bubble');
+  await page.click('[data-say="Scan to sign up"]');
+  assert.equal((await saved(page)).caption, 'Scan to sign up');
+  await page.fill('#caption', 'Scan to find a flu shot');
+  await page.check('#frame-frame');
   await page.check('#middle-logo');
   const logo = Buffer.from(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" width="200" height="120"><script>top.hacked = 1</script><rect width="200" height="120" rx="20" fill="#a8371f"/><circle cx="100" cy="60" r="36" fill="#fff"/></svg>',
@@ -278,6 +287,20 @@ try {
           if (!reads.includes(Qr.read(design).text))
             problems.push(`Does not scan: ${dots} ${eyes} content ${c} picture ${m}`);
         }
+
+  /* ---------- scan every frame, with and without words ---------- */
+  for (const frame of Object.keys(Qr.FRAMES))
+    for (const [c, content] of [...contents, { type: 'link', v: { url: 'example.org' } }].entries()) {
+      const { look } = Qr.PRESETS[c % Qr.PRESETS.length];
+      const design = Qr.normalize({ ...look, icon: 'heart', ...content, frame });
+      const { svg: art, w, h } = Qr.draw(design);
+      if (w % 10 || h % 10) problems.push(`${frame}: ${w} by ${h} does not fit whole squares`);
+      const reads = [];
+      for (const scale of [0.4, 0.6, 0.9])
+        reads.push(await scan(page, Buffer.from(art), 'image/svg+xml', scale));
+      scans++;
+      if (!reads.includes(Qr.read(design).text)) problems.push(`Does not scan: ${frame} content ${c}`);
+    }
 
   /* ---------- templates ---------- */
   for (const t of TEMPLATES) {

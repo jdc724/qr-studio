@@ -114,7 +114,32 @@ const Qr = (() => {
   /* ---------- looks ---------- */
   const DOTS = { square: 'Squares', round: 'Rounded', dots: 'Dots' };
   const EYES = { square: 'Square', round: 'Rounded', circle: 'Circle' };
-  const FRAMES = { plain: 'Words only', band: 'Color band', frame: 'Frame' };
+  const FRAMES = {
+    plain: 'Words only',
+    band: 'Band below',
+    top: 'Band above',
+    frame: 'Border',
+    label: 'Label',
+    bubble: 'Speech bubble',
+    corners: 'Viewfinder',
+    ribbon: 'Ribbon',
+    phone: 'Phone',
+  };
+  // how far each frame reaches past the left and right of the code's blank border, in tenths of a square
+  const SIDES = { frame: 10, label: 10, corners: 20, ribbon: 50, phone: 20 };
+  // captions to choose with one press: some for every code, then some for each kind
+  const SAY = ['Scan me!', 'Scan to learn more', '¡Escanéame!'];
+  const SAY_MORE = {
+    link: ['Scan to sign up', 'Scan to book', 'Tell us what you think'],
+    wifi: ['Free Wi-Fi', 'Scan to connect'],
+    contact: ['Save my contact', 'Stay in touch'],
+    phone: ['Scan to call'],
+    sms: ['Scan to text us'],
+    email: ['Scan to email us'],
+    event: ['Save the date', 'Add to your calendar'],
+    text: ['Scan to read'],
+  };
+  const phrases = (type) => [...SAY, ...SAY_MORE[type]];
   const ICONS = {
     heart: ['Heart', 'M12 20.5 4 12.3a5 5 0 0 1 8-5.8 5 5 0 0 1 8 5.8z'],
     shield: ['Shield', 'M12 3 4.5 6v5.5c0 4.5 3 7.8 7.5 9.5 4.5-1.7 7.5-5 7.5-9.5V6zM8.5 12l2.5 2.5 4.5-5'],
@@ -525,14 +550,125 @@ const Qr = (() => {
     }
     return `<image x="${mid - w / 2}" y="${mid - h / 2}" width="${w}" height="${h}" href="${d.logo}" xlink:href="${d.logo}"/>`;
   }
+  const mix = (a, b, part) =>
+    '#' +
+    [1, 3, 5]
+      .map((i) => [a, b].map((c) => parseInt(c.slice(i, i + 2), 16)))
+      .map(([x, y]) =>
+        Math.round(x + (y - x) * part)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('');
+  // What goes around and behind the code. The code and its blank border always fill the square from 0 to W, and no
+  // frame may draw inside it. Words need `tail` of height and are `wide` across.
+  // → { back, top, bottom, start }: the drawing, how far it reaches above and below the square, and where words begin.
+  function surround({ frame, fg, bg }, W, tail, wide) {
+    const fill = (color, path) => `<path fill="${color}" d="${path}"/>`;
+    const block = (x, y, w, h) => `M${x} ${y}h${w}v${h}H${x}z`;
+    const code = fill(bg, block(0, 0, W, W));
+    // room for the words in a rounded shape, centered
+    const across = Math.min(W - 40, Math.max(W * 0.5, Math.ceil(wide) + 60));
+    const left = r2((W - across) / 2);
+    const round = Math.min(tail / 2, 36);
+    switch (frame) {
+      case 'band':
+        return { back: code + (tail ? fill(fg, block(0, W, W, tail)) : '') };
+      case 'top':
+        return {
+          back: code + (tail ? fill(fg, block(0, -tail, W, tail)) : ''),
+          top: tail,
+          bottom: 0,
+          start: -tail,
+        };
+      case 'frame':
+        return {
+          back: fill(fg, box(-10, -10, W + 20, W + tail + 20, 24)) + fill(bg, box(0, 0, W, W, 14)),
+          top: 10,
+          bottom: tail + 10,
+        };
+      case 'label': {
+        // the border runs behind the middle of the label
+        const low = W + tail / 2;
+        return {
+          back:
+            fill(fg, box(-10, -10, W + 20, low + 20, 34)) +
+            fill(bg, box(0, 0, W, low, 24)) +
+            (tail ? fill(fg, box(left, W, across, tail, round)) : ''),
+          top: 10,
+          bottom: tail ? Math.ceil(Math.max(tail, tail / 2 + 10) / 10) * 10 : 10,
+        };
+      }
+      case 'bubble':
+        return tail
+          ? {
+              back:
+                fill(bg, block(0, 0, W, W + tail + 50)) +
+                fill(
+                  fg,
+                  `${box(left, W + 30, across, tail, round)}M${W / 2 - 26} ${W + 31}L${W / 2} ${W}L${W / 2 + 26} ${W + 31}z`,
+                ),
+              bottom: tail + 50,
+              start: W + 30,
+            }
+          : { back: code };
+      case 'corners': {
+        const long = r2(W * 0.18);
+        const end = W + 5;
+        const marks = [
+          [-5, -5, 1, 1],
+          [end, -5, -1, 1],
+          [end, end, -1, -1],
+          [-5, end, 1, -1],
+        ].map(
+          ([x, y, a, b]) =>
+            `M${x} ${r2(y + b * long)}V${y + b * 20}Q${x} ${y} ${x + a * 20} ${y}H${r2(x + a * long)}`,
+        );
+        return {
+          back:
+            fill(bg, block(-20, -20, W + 40, W + 40 + tail)) +
+            `<path fill="none" stroke="${fg}" stroke-width="10" stroke-linecap="round" d="${marks.join('')}"/>`,
+          top: 20,
+          bottom: tail + 20,
+          start: W + 20,
+        };
+      }
+      case 'ribbon': {
+        if (!tail) return { back: code };
+        const [soft, deep] = [mix(fg, bg, 0.28), mix(fg, '#000000', 0.45)];
+        // each end is a strip behind the ribbon with a notch, and a dark fold that joins the two
+        const ends = [
+          [-50, 1],
+          [W + 50, -1],
+        ].map(
+          ([x, a]) =>
+            fill(soft, `M${x} ${W + 20}H${x + a * 60}V${W + tail + 20}H${x}l${a * 20} ${-tail / 2}z`) +
+            fill(deep, `M${x + a * 30} ${W + tail}h${a * 30}v20z`),
+        );
+        return { back: code + ends.join('') + fill(fg, block(-20, W, W + 40, tail)), bottom: tail + 20 };
+      }
+      case 'phone': {
+        const low = Math.max(tail, 50);
+        return {
+          back:
+            fill(fg, box(-20, -50, W + 40, W + 50 + low, 46)) +
+            fill(bg, box(0, 0, W, W, 10) + box(W * 0.38, -30, W * 0.24, 10, 5)) +
+            (tail ? '' : fill(bg, box(W / 2 - 14, W + 11, 28, 28, 14))),
+          top: 50,
+          bottom: low,
+        };
+      }
+      default:
+        return { back: fill(bg, block(0, 0, W, W + tail)) };
+    }
+  }
   // → { svg, n, w, h, unit } where unit is squares across the whole picture, for sharp pixel sizes
   function draw(d, { code = read(d).code, faded = false } = {}) {
     const { n } = code;
     const W = (n + QUIET * 2) * 10;
-    const framed = d.frame === 'frame';
-    const filled = d.frame !== 'plain';
-    const pad = framed ? 10 : 0;
-    const max = W - 50;
+    const f = d.frame;
+    const filled = f !== 'plain' && f !== 'corners'; // the words sit on the code color
+    const max = W - ({ label: 100, bubble: 100, ribbon: 30 }[f] ?? 50);
     const words = [];
     let y = 0;
     const put = (lines, size, lead) => {
@@ -560,8 +696,6 @@ const Qr = (() => {
     }
     const above = filled ? W * 0.032 : 0; // a band needs space over its words
     const tail = words.length ? Math.ceil((above + y + W * (filled ? 0.05 : 0.06)) / 10) * 10 : 0;
-    const H = W + tail;
-    const [w, h] = [W + pad * 2, H + pad * 2];
     const ink = filled ? d.bg : d.fg;
     const [outer, hole, dot] = RADII[d.eyes];
     const eyes = [
@@ -572,12 +706,12 @@ const Qr = (() => {
       .map(([c, r]) => [(c + QUIET) * 10, (r + QUIET) * 10])
       .map(([x, t]) => ring(x, t, 70, outer) + ring(x + 10, t + 10, 50, hole) + ring(x + 20, t + 20, 30, dot))
       .join('');
-    const radius = framed ? 24 : 0;
-    const back = framed
-      ? `<path fill="${d.fg}" d="${box(-pad, -pad, w, h, radius)}"/><path fill="${d.bg}" d="${box(0, 0, W, W, radius - pad)}"/>`
-      : `<path fill="${d.bg}" d="M0 0h${W}v${filled ? W : H}H0z"/>${filled && tail ? `<path fill="${d.fg}" d="M0 ${W}h${W}v${tail}H0z"/>` : ''}`;
-    const body = `${back}<g${faded ? ' opacity=".22"' : ''}><path fill="${d.fg}" d="${squares(d, code)}"/><path fill="${d.eye}" fill-rule="evenodd" d="${eyes}"/>${picture(d, n)}</g>${words.map(([t, size, at]) => line(t, size, W / 2, W + above + at, ink)).join('')}`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg"${d.logo && !d.icon ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : ''} viewBox="${-pad} ${-pad} ${w} ${h}" width="${w}" height="${h}" role="img"><title>${esc(faded ? 'Example QR code' : alt(d))}</title>${body}</svg>`;
+    const wide = Math.max(0, ...words.map(([t, size]) => widthOf(t, size)));
+    const { back, top = 0, bottom = tail, start = W } = surround(d, W, tail, wide);
+    const side = f === 'ribbon' && !tail ? 0 : (SIDES[f] ?? 0);
+    const [w, h] = [W + side * 2, W + top + bottom];
+    const body = `${back}<g${faded ? ' opacity=".22"' : ''}><path fill="${d.fg}" d="${squares(d, code)}"/><path fill="${d.eye}" fill-rule="evenodd" d="${eyes}"/>${picture(d, n)}</g>${words.map(([t, size, at]) => line(t, size, W / 2, start + above + at, ink)).join('')}`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"${d.logo && !d.icon ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : ''} viewBox="${-side} ${-top} ${w} ${h}" width="${w}" height="${h}" role="img"><title>${esc(faded ? 'Example QR code' : alt(d))}</title>${body}</svg>`;
     return { svg, n, w, h, unit: w / 10 };
   }
   const box = (x, y, w, h, r) =>
@@ -631,7 +765,7 @@ const Qr = (() => {
   function printWidth(d, feet) {
     const { code } = read(d);
     const wide = Math.max((feet * 30.48) / 10, 2, code.n * 0.05);
-    return (wide * (code.n + QUIET * 2 + (d.frame === 'frame' ? 2 : 0))) / code.n;
+    return (wide * (code.n + QUIET * 2 + (SIDES[d.frame] ?? 0) / 5)) / code.n;
   }
 
   return {
@@ -639,6 +773,7 @@ const Qr = (() => {
     DOTS,
     EYES,
     FRAMES,
+    phrases,
     ICONS,
     LOOK,
     PRESETS,
