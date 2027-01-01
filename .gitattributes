@@ -1,0 +1,8 @@
+* text=auto eol=lf
+templates/*.html linguist-generated
+templates/*.svg linguist-generated
+guide/*.html linguist-generated
+assets/js/glyphs.js linguist-generated
+sitemap.xml linguist-generated
+assets/vendor/** linguist-vendored -text
+*.woff2 binary

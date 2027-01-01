@@ -1,0 +1,29 @@
+{
+  "name": "qr-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generate branded QR codes with SVG and PNG exports",
+  "homepage": "https://jdc724.github.io/qr-studio/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jdc724/qr-studio.git"
+  },
+  "license": "(MIT AND CC-BY-4.0)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/build.mjs --check && node scripts/validate.mjs",
+    "test": "node scripts/test.mjs",
+    "links": "node scripts/check-links.mjs",
+    "format": "prettier --write assets/js/{app,data,qr}.js assets/css scripts"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "playwright": "^1.63.0",
+    "prettier": "^3.10.3"
+  }
+}
